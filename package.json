@@ -1,0 +1,68 @@
+{
+  "name": "@dsh-local/dsh-schedule-no-agent-bundle",
+  "version": "0.7.0",
+  "description": "Dependency-free no-agent script scheduler for DSH (own store, own timer, own tools; upstream untouched)",
+  "license": "SEE LICENSE IN LICENSE",
+  "author": "Mxy-qm",
+  "type": "module",
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "scheduler",
+    "cron",
+    "no-agent",
+    "cordis"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Mxy-qm/dsh-schedule-no-agent.git"
+  },
+  "homepage": "https://github.com/Mxy-qm/dsh-schedule-no-agent#readme",
+  "bugs": {
+    "url": "https://github.com/Mxy-qm/dsh-schedule-no-agent/issues"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  },
+  "icon": "./icon.svg",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "default": "./lib/client.js"
+    },
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/scheduler.mjs",
+    "lib/client.js",
+    "src/panel.css",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "README.zh.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-primitives"
+      ]
+    }
+  },
+  "engines": {
+    "dsh": ">=0.3.0-rc.1"
+  }
+}

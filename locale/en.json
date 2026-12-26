@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Script jobs (no-agent)",
+    "description": "Adds zero-LLM scheduled script jobs to DSH: runs scripts directly on schedule with its own store, timer, tools, and sidebar panel, leaving built-in scheduled tasks untouched."
+  }
+}
