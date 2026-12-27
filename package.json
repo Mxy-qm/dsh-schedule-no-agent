@@ -23,7 +23,7 @@
     "url": "https://github.com/Mxy-qm/dsh-schedule-no-agent/issues"
   },
   "scripts": {
-    "build": "node scripts/build.mjs"
+    "check": "node scripts/check.mjs"
   },
   "icon": "./icon.svg",
   "main": "lib/index.js",
@@ -43,7 +43,6 @@
     "lib/index.js",
     "lib/scheduler.mjs",
     "lib/client.js",
-    "src/panel.css",
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",

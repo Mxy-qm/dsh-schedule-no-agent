@@ -95,16 +95,15 @@
   看过这条任务的运行记录（或刷新页面）后它才消失——侧栏那点黄只告诉你「有东西」，卡片告诉你「是哪个」。
 - **自动刷新**：每 4 秒拉一次 /api/script-jobs；有任务在跑时每秒重绘一次以更新已用秒数。
 
-样式：以 .sjc- 为前缀的单一样式表 **src/panel.css**（卡片状态色边、hover、输入框 focus 环、按钮三态、1040px 居中栏）。
+样式：以 `.sjc-` 为前缀的单一样式表直接维护在 **`lib/client.js`** 内（卡片状态色边、hover、输入框 focus 环、按钮三态、1040px 居中栏），唯一源零漂移、挂载零闪烁。
 次级文字一律用 `color: inherit` + 透明度（而不是写死中灰），深色浅色主题都够对比度。
 
 **改完怎么生效**：
 
 | 改了什么 | 生效方式 |
 | --- | --- |
-| `src/panel.css`（颜色/间距/布局） | 构建 + **刷新页面**（面板挂载时会去 `/api/script-jobs/panel.css` 取最新样式） |
-| `src/client.mjs`（结构/交互） | 构建 + **刷新页面**（客户端 bundle 按文件 revision 重新取） |
-| `src/index.mjs` / `src/scheduler.mjs`（宿主：路由、工具、存储、定时器） | 构建 + **完全退出 DSH 再启动**（关闭窗口不够） |
+| `lib/client.js`（样式/结构/交互） | **刷新页面**（客户端 bundle 按文件 revision 重新取） |
+| `lib/index.js` / `lib/scheduler.mjs`（宿主：路由、工具、存储、定时器） | **完全退出 DSH 再启动**（关闭窗口不够） |
 
 版本号只用于面板自检：宿主每次启动读一次 `package.json`，客户端把自己的版本一起显示，不一致时顶部弹红条提醒「你还没真正重启」。
 
@@ -113,12 +112,11 @@
 
 ### 面板接口
 
-六条宿主连接层的**精确 Fetch 路由**（ctx.connection.fetch.register），挂在 /api 认证栅栏内，只有 owner peer 能访问：
+五条宿主连接层的**精确 Fetch 路由**（`ctx.connection.fetch.register`），挂在 `/api` 认证栅栏内，只有 owner peer 能访问：
 
 | 方法 | 路径 | 作用 |
 | --- | --- | --- |
 | GET | /api/script-jobs | 全部任务 + 最近 20 条记录（运行与跳过）+ 正在跑的 id 与起始时间 + 宿主版本 |
-| GET | /api/script-jobs/panel.css | 当前样式表（现读 src/panel.css，样式热更新靠它） |
 | POST | /api/script-jobs/run | {id}，后台启动一次执行，立即返回 |
 | POST | /api/script-jobs/toggle | {id, enabled} |
 | POST | /api/script-jobs/update | {id, title?, scriptPath?, interpreter?, timeoutSeconds?, schedule?, enabled?, sessionId?}，只改传入的字段 |
@@ -167,40 +165,44 @@ node scripts/job.mjs remove scriptjob-xxxxxxxx
 
 `--script` 支持相对路径（相对 `~/.dsh/scripts`）或该目录内的绝对路径。
 
-## 构建
+## 校验（零构建）
 
-仓库只提交源码，构建产物 `lib/` 与 `PATCH-INFO.json` 在 `.gitignore` 中，拉取代码后需先构建（零依赖，仅需 Node.js 18+）：
+本仓库直接把可运行的 `lib/index.js`、`lib/scheduler.mjs`、`lib/client.js` 作为唯一源码入库，**安装和使用无需任何构建步骤**（对齐 `dsh-memo` / `dsh-agy-subagent` 的零构建约定）。
+
+改动源码后可运行只读契约校验（不写磁盘，任一门禁不过退出 1）：
 
 ```bash
-node scripts/build.mjs
+node scripts/check.mjs
 # 或
-npm run build
+npm run check
 ```
 
-把 src/index.mjs → lib/index.js、src/scheduler.mjs → lib/scheduler.mjs、src/client.mjs → lib/client.js，
-再写 cordis.patch.yml 与 PATCH-INFO.json。门禁（任一不过就退出 1）：
-
-- 包名 / main / dsh.bundle.patch / dsh.client.platform 必须是 "web" / exports["./client"] 齐全；
-- 没有 dependencies、peerDependencies、./tool 导出；
-- lib/index.js 不导入任何 @deepseek-ai 包（静态或动态），且含 apply、五个工具名、/api/script-jobs 与 /api/script-jobs/update；
-- lib/client.js 必须是 __ModuleLoader__.load 的普通脚本（不含 import / export），注册的模块 id 等于包名，
-  且 require 只能出现 Web 壳的静态模块（react / react-dom / cordis / zod / client-store / ui-primitives 等；
-  0.3.0 起这三个 ui 包也可以写 `/client` 形式，例如 `@deepseek-ai/dsh-client-ui-primitives/client`）；
-- src/panel.css 必须定义 .sjc-page，且被内联进 lib/client.js（占位符 "__PANEL_CSS__" 必须被替换掉）；
-- cordis.patch.yml 只有一条 insert，没有 disabled: true。
+门禁内容：
+- `package.json` 元数据（包名 / `main` / `license` / `dsh.bundle.patch` / `dsh.client.platform` / 全部 `exports`、零 `dependencies` 与 `peerDependencies`、无 `./tool` 导出）；
+- `LICENSE`、`icon.svg`、`locale/en.json`、`locale/zh.json`、`cordis.patch.yml`（仅一条 `insert`，无 `disabled: true`）；
+- `lib/index.js`、`lib/scheduler.mjs`、`scripts/job.mjs` 语法通过 `node --check`，且不导入任何 `@deepseek-ai/*` 包；
+- `lib/client.js` 为合法普通脚本（不含 `import`/`export`），注册模块 id 等于包名，内含 `.sjc-page` 样式，`require` 仅限 Web 壳静态模块。
 
 ## 安装 / 卸载
 
-本包沿用 DSH 本地/Git bundle 命名约定（`@dsh-local/dsh-schedule-no-agent-bundle`），无需发布 npm 即可通过 `link:` 接入 profile。
+本包沿用 DSH 本地/Git bundle 命名约定（`@dsh-local/dsh-schedule-no-agent-bundle`），**零依赖、零构建**，拉取即可直接启用。
 
-前置条件：DeepSeek Harness `>= 0.3.0-rc.1`、Node.js `>= 18`，以及脚本所需的 `python`/`python3` 或 `bash`。
+前置条件：DeepSeek Harness `>= 0.3.0-rc.1`，以及脚本所需的 `python`/`python3` 或 `bash`。
 
-1. 克隆并构建：
+### 方式一：在 DSH 插件管理直接通过 Git 地址安装
+
+在 DeepSeek Harness 中打开 **插件 → 添加插件**（或调用 `plugin_manager install_bundle`），填入：
+
+```text
+https://github.com/Mxy-qm/dsh-schedule-no-agent.git
+```
+
+### 方式二：本地目录 `link:` 安装
+
+1. 克隆仓库到本地任意目录（无需构建）：
 
 ```bash
 git clone https://github.com/Mxy-qm/dsh-schedule-no-agent.git
-cd dsh-schedule-no-agent
-node scripts/build.mjs
 ```
 
 2. 编辑 `~/.dsh/profiles/desktop/package.json`（Windows 为 `%USERPROFILE%\.dsh\profiles\desktop\package.json`），在 `dependencies` 加一条 `link:` 指向本仓库路径，并把包名加进 `dsh.profile.bundles`：
@@ -224,7 +226,7 @@ node scripts/build.mjs
 
 3. **完全退出 DSH**（托盘图标 → 退出；仅关闭窗口不够）再重新启动。
 
-卸载（回滚）：把包名从 `dsh.profile.bundles` 和 `dependencies` 里去掉，完全重启即可。**不动任何其它插件**，随时可逆。
+卸载（回滚）：在插件管理移除，或把包名从 `dsh.profile.bundles` 和 `dependencies` 里去掉并完全重启即可。**不动任何其它插件**，随时可逆。
 
 ## 安全边界与免责声明
 
@@ -236,7 +238,7 @@ node scripts/build.mjs
 
 ## DSH 升级后
 
-本包不 fork 任何上游文件，所以升级后一般只需重新 `node scripts/build.mjs` → 完全重启 → 打开面板确认。
+本包不 fork 任何上游文件，且无构建步骤，所以升级后一般只需完全重启 → 打开面板确认（如有改动可跑 `npm run check` 自检）。
 需注意本插件依赖多项 DSH 宿主内部约定（`ctx.tools.register`、`ctx.connection.fetch.register`、`sidebar.panellist` / `main` 插槽、`uiWorkspace.openSession`、`window.__ModuleLoader__.load`、`@deepseek-ai/dsh-client-ui-primitives/client`），DSH 大版本升级若调整这些接口，面板或路由可能失效（此时可先从 `bundles` 移除回滚）。
 
 ## 更新日志

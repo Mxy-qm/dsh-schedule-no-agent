@@ -12,7 +12,7 @@ It owns its own store (`~/.dsh/schedule-no-agent/`), timer, five agent tools (`s
 ## Features
 
 - **Zero-LLM execution**: Runs scripts on `cron` (5-field), `daily` (`HH:MM`), or `every` (`>= 60s`) schedules directly via `python`/`python3` or `bash`.
-- **Zero dependencies**: No `dependencies` or `peerDependencies`; host code uses only Node.js built-ins and never imports `@deepseek-ai/*`. Client code requires only shell-provided `react` and `@deepseek-ai/dsh-client-ui-primitives/client`.
+- **Zero dependencies & zero build**: No `dependencies`, no `peerDependencies`, and no build step required — `lib/` is ready to run straight from git. Host code uses only Node.js built-ins and never imports `@deepseek-ai/*`; client code requires only shell-provided `react` and `@deepseek-ai/dsh-client-ui-primitives/client`.
 - **Five model-facing tools**: `script_job_create`, `script_job_list`, `script_job_update`, `script_job_run`, `script_job_delete`.
 - **Sidebar panel (`> _`)**: Live status dot (running / failed / unseen), job cards with human-readable schedule summary, inline edit form, manual Run / Pause / Delete controls, optional originating session link, and a right-side accordion drawer for the last 20 runs.
 - **Missed-run accounting**: Runs missed while DSH was offline are recorded honestly as `skipped` notes rather than silently dropped or burst-replayed on boot.
@@ -24,18 +24,27 @@ It owns its own store (`~/.dsh/schedule-no-agent/`), timer, five agent tools (`s
 - Node.js `>= 18`
 - `python` / `python3` and/or `bash` available on `PATH` (optional override: `DSH_PYTHON`)
 
-## Install & Build
+## Installation
 
-This package keeps the `@dsh-local/dsh-schedule-no-agent-bundle` name following DSH's local/git bundle convention so `cordis.patch.yml` and profile links work without publishing to npm. Build outputs (`lib/`, `PATCH-INFO.json`) are excluded from git; clone and build before linking into your DSH profile:
+This package keeps the `@dsh-local/dsh-schedule-no-agent-bundle` name following DSH's local/git bundle convention so `cordis.patch.yml` and profile links work without publishing to npm. **No build step is needed** — `lib/` ships ready to run directly from the repository.
+
+### Option 1: Install directly from Git URL in DSH
+
+In DeepSeek Harness, open **Plugins → Add plugin** (or invoke `plugin_manager install_bundle`) and enter:
+
+```text
+https://github.com/Mxy-qm/dsh-schedule-no-agent.git
+```
+
+### Option 2: Install from a local directory (`link:`)
+
+1. Clone this repository to any local directory:
 
 ```bash
 git clone https://github.com/Mxy-qm/dsh-schedule-no-agent.git
-cd dsh-schedule-no-agent
-node scripts/build.mjs
-# or: npm run build
 ```
 
-Add the linked package to `~/.dsh/profiles/desktop/package.json` (on Windows: `%USERPROFILE%\.dsh\profiles\desktop\package.json`):
+2. Add the linked package to `~/.dsh/profiles/desktop/package.json` (on Windows: `%USERPROFILE%\.dsh\profiles\desktop\package.json`):
 
 ```json
 {
@@ -54,9 +63,18 @@ Add the linked package to `~/.dsh/profiles/desktop/package.json` (on Windows: `%
 
 *(On Windows, use forward slashes in the `link:` path, e.g., `link:C:/path/to/dsh-schedule-no-agent`.)*
 
-Fully quit DSH (tray icon → Quit; closing the window is not enough) and start it again.
+3. Fully quit DSH (tray icon → Quit; closing the window is not enough) and start it again.
 
-To uninstall, remove the package from `dsh.profile.bundles` and `dependencies`, then fully restart DSH.
+To uninstall, remove the package from **Plugins** (or from `dsh.profile.bundles` and `dependencies`), then fully restart DSH.
+
+## Development & Verification
+
+`lib/index.js`, `lib/scheduler.mjs`, and `lib/client.js` are the single source of truth (no build step). Run the read-only contract check after editing:
+
+```bash
+npm run check
+# or: node scripts/check.mjs
+```
 
 ## CLI Usage
 

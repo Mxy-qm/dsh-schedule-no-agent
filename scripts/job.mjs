@@ -10,7 +10,7 @@
  * The same store the Host plugin reads, so no DSH tool row is needed.
  */
 
-import { ScriptScheduler, localStamp, resolveScriptPath } from "../src/scheduler.mjs";
+import { ScriptScheduler, localStamp, resolveScriptPath } from "../lib/scheduler.mjs";
 
 const argv = process.argv.slice(2);
 const command = argv[0];
